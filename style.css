@@ -1,0 +1,26 @@
+:root { --fg: #0f0f0f; --muted: #6b6b66; --line: #e2e0d8; --bg: #faf9f5; --card: #fff; --yellow: #ffc507; --soft: #fff8dc; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 Montserrat, system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+main { max-width: 760px; margin: 0 auto; padding: 28px 16px 48px; display: flex; flex-direction: column; gap: 20px; }
+.logo { height: 44px; width: auto; align-self: flex-start; }
+h1 { font-size: 26px; line-height: 1.2; margin: 0; letter-spacing: -0.02em; }
+.meta { color: var(--muted); font-size: 14px; margin: 6px 0 0; }
+.meta code { font-family: ui-monospace, Menlo, monospace; font-weight: 600; color: var(--fg); }
+.cards { display: grid; gap: 14px; }
+@media (min-width: 680px) { .cards { grid-template-columns: 1fr 1fr; } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.card.premium { border-color: var(--yellow); box-shadow: 0 0 0 1px var(--yellow); }
+.card h2 { font-size: 18px; margin: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pill { font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 99px; background: var(--soft); color: #8a6a00; }
+.price { display: flex; align-items: baseline; gap: 6px; }
+.price .month { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; }
+.price .per { color: var(--muted); font-weight: 600; }
+.year { color: var(--muted); font-size: 14px; margin-top: -8px; }
+.ask { color: var(--muted); font-weight: 600; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; padding: 6px 0; border-bottom: 1px solid var(--line); }
+td { padding: 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+td + td, th + th { text-align: right; padding-left: 8px; white-space: nowrap; }
+.note { color: var(--muted); font-size: 12px; margin: 0; }
+.call { display: block; text-align: center; background: var(--fg); color: #fff; text-decoration: none; font-weight: 600; font-size: 17px; padding: 15px; border-radius: 40px; }
+.empty { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 24px; text-align: center; }
