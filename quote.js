@@ -9,6 +9,84 @@
 
   function text(x) { return typeof x === 'string' && x.length <= 80; }
 
+  // ---- Compact code (#c=): same tables and decoders as NewAutoQuoter2026 src/quoter/quoteCode.ts. A released
+  // version's tables are frozen; a new version adds a decoder here. Spec: NewAutoQuoter2026 docs/quote-code.md.
+  var EPOCH = Date.UTC(2026, 0, 1);
+  var LIABILITY_V1 = ['$1M', '$2M', '$500,000', '$3M', '$5M', '$1.5M', '$300,000', '$200,000'];
+  var TABLES = {
+    1: {
+      lines: [
+        { label: 'Third party liability', limits: LIABILITY_V1, ded: false },
+        { label: 'Accident benefits', limits: ['Standard'], ded: false },
+        { label: 'Uninsured automobile', limits: ['Included'], ded: false },
+        { label: 'Direct compensation', limits: [undefined], ded: true },
+        { label: 'All perils', limits: [undefined], ded: true },
+        { label: 'Collision', limits: [undefined], ded: true },
+        { label: 'Comprehensive', limits: [undefined], ded: true },
+        { label: 'Family protection (OPCF 44R)', limits: LIABILITY_V1, ded: false },
+        { label: 'Loss of use (OPCF 20)', limits: ['$1,200', '$1,500', '$2,000', '$1,000', '$900', '$2,500', '$3,000', '$800'], ded: false },
+        { label: 'Non-owned auto (OPCF 27)', limits: ['$50,000', '$75,000', '$100,000', '$40,000'], ded: true },
+        { label: 'Accident forgiveness', limits: ['Included'], ded: false },
+      ],
+      deductibles: [undefined, '$0', '$100', '$200', '$250', '$300', '$400', '$500', '$600', '$750', '$1,000', '$1,500', '$2,000', '$2,500', '$5,000', '$1,200'],
+    },
+  };
+  var B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  function bitsFor(n) { return n <= 1 ? 0 : Math.ceil(Math.log2(n)); }
+  function crc8(bits) {
+    var crc = 0;
+    for (var i = 0; i < bits.length; i++) {
+      var top = ((crc >> 7) & 1) ^ bits[i];
+      crc = (crc << 1) & 0xff;
+      if (top) crc ^= 0x07;
+    }
+    return crc;
+  }
+
+  function decodeCode(code) {
+    try {
+      if (!/^[\w-]{4,64}$/.test(code)) return null;
+      var bits = [];
+      for (var c = 0; c < code.length; c++) { var v = B64.indexOf(code[c]); for (var b = 5; b >= 0; b--) bits.push((v >> b) & 1); }
+      var at = 0;
+      function get(n) {
+        if (at + n > bits.length) throw new Error('too short');
+        var x = 0;
+        for (var i = 0; i < n; i++) x = x * 2 + bits[at++];
+        return x;
+      }
+      var t = TABLES[get(4)];
+      if (!t || get(1) !== 0) return null;
+      var priced = [get(1), get(1)];
+      var quoteId = 'Q_' + get(32).toString(16).padStart(8, '0');
+      var when = EPOCH + get(24) * 60000;
+      var basicPresent = null;
+      var packages = priced.map(function (on, i) {
+        if (!on) return null;
+        var annual = get(16);
+        if (!annual) throw new Error('no price');
+        var same = i === 1 && basicPresent !== null && get(1) === 1;
+        var present = same ? basicPresent : t.lines.map(function () { return get(1) === 1; });
+        if (i === 0) basicPresent = present;
+        var lines = [];
+        t.lines.forEach(function (s, k) {
+          if (!present[k]) return;
+          var li = get(bitsFor(s.limits.length));
+          var di = s.ded ? get(bitsFor(t.deductibles.length)) : 0;
+          if (li >= s.limits.length || di >= t.deductibles.length) throw new Error('index out of range');
+          lines.push({ label: s.label, limit: s.limits[li] || '', deductible: t.deductibles[di] || '' });
+        });
+        return { annual: annual, lines: lines };
+      });
+      var want = crc8(bits.slice(0, at));
+      if (get(8) !== want) return null;
+      if (bits.length - at >= 6 || bits.slice(at).some(function (x) { return x !== 0; })) return null;
+      return { line: 'auto', quoteId: quoteId, at: when, packages: packages };
+    } catch (e) {
+      return null;
+    }
+  }
+
   function fromB64url(x) { return Uint8Array.from(atob(x.replace(/-/g, '+').replace(/_/g, '/')), function (c) { return c.charCodeAt(0); }); }
 
   // #z= links are the wire JSON raw-deflated (the quoter compresses them so the QR stays small); #q= links are plain.
@@ -33,6 +111,8 @@
 
   // The quote in the hash (a promise), or null if there is none or it doesn't check out (the URL is anyone's to edit).
   function readQuote(hash) {
+    var c = /^#c=([\w-]{1,64})$/.exec(hash);
+    if (c) return Promise.resolve(decodeCode(c[1]));
     var m = /^#([qz])=([\w-]{1,4000})$/.exec(hash);
     if (!m) return Promise.resolve(null);
     var raw;
@@ -87,7 +167,7 @@
     app.textContent = '';
     if (!q) {
       var empty = el('div', 'empty');
-      var bad = /^#[qz]=/.test(location.hash);
+      var bad = /^#[cqz]=/.test(location.hash);
       empty.appendChild(el('h1', null, bad ? 'This link doesn’t contain a valid quote' : 'See your insurance estimate'));
       empty.appendChild(el('p', 'meta', 'Scan the QR code on your quote summary (the kiosk receipt or the results screen).'));
       var scan = el('button', 'scan', 'Scan your quote’s QR code');
@@ -171,7 +251,7 @@
     }
     close.addEventListener('click', stop);
     function found(textRead) {
-      var m = /#([qz])=([\w-]{1,4000})/.exec(textRead || '');
+      var m = /#([cqz])=([\w-]{1,4000})/.exec(textRead || '');
       if (!m) { status.textContent = 'That code isn’t an MIB quote. Try the code on your quote summary.'; return false; }
       stop();
       location.hash = m[1] + '=' + m[2];
@@ -208,6 +288,7 @@
     });
   }
 
+  if (typeof window.__quoteViewTest === 'function') window.__quoteViewTest({ decodeCode: decodeCode });
   function show() { readQuote(location.hash).then(render); }
   show();
   window.addEventListener('hashchange', show);

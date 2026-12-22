@@ -1,0 +1,208 @@
+{
+  "format": "MIB compact quote code (#c=), see docs/quote-code.md",
+  "vectors": [
+    {
+      "name": "typical auto, Basic and Premium",
+      "quote": {
+        "line": "auto",
+        "quoteId": "Q_3f9a21c7",
+        "at": 1797953400000,
+        "packages": [
+          {
+            "annual": 1840,
+            "lines": [
+              {
+                "label": "Third party liability",
+                "limit": "$1M"
+              },
+              {
+                "label": "Accident benefits",
+                "limit": "Standard"
+              },
+              {
+                "label": "Uninsured automobile",
+                "limit": "Included"
+              },
+              {
+                "label": "Direct compensation",
+                "deductible": "$0"
+              },
+              {
+                "label": "Collision",
+                "deductible": "$1,000"
+              },
+              {
+                "label": "Comprehensive",
+                "deductible": "$500"
+              },
+              {
+                "label": "Loss of use (OPCF 20)",
+                "limit": "$1,200"
+              },
+              {
+                "label": "Accident forgiveness",
+                "limit": "Included"
+              }
+            ]
+          },
+          {
+            "annual": 2110,
+            "lines": [
+              {
+                "label": "Third party liability",
+                "limit": "$2M"
+              },
+              {
+                "label": "Accident benefits",
+                "limit": "Standard"
+              },
+              {
+                "label": "Uninsured automobile",
+                "limit": "Included"
+              },
+              {
+                "label": "Direct compensation",
+                "deductible": "$0"
+              },
+              {
+                "label": "Collision",
+                "deductible": "$500"
+              },
+              {
+                "label": "Comprehensive",
+                "deductible": "$500"
+              },
+              {
+                "label": "Loss of use (OPCF 20)",
+                "limit": "$1,200"
+              },
+              {
+                "label": "Accident forgiveness",
+                "limit": "Included"
+              }
+            ]
+          }
+        ]
+      },
+      "version": 1,
+      "code": "Fn80Q44PoQQOYe1A04CD6RdxJg"
+    },
+    {
+      "name": "Premium not priced",
+      "quote": {
+        "line": "auto",
+        "quoteId": "Q_00000001",
+        "at": 1767225600000,
+        "packages": [
+          {
+            "annual": 999,
+            "lines": [
+              {
+                "label": "Third party liability",
+                "limit": "$1M"
+              },
+              {
+                "label": "Accident benefits",
+                "limit": "Standard"
+              },
+              {
+                "label": "Uninsured automobile",
+                "limit": "Included"
+              },
+              {
+                "label": "Direct compensation",
+                "deductible": "$0"
+              },
+              {
+                "label": "Collision",
+                "deductible": "$500"
+              },
+              {
+                "label": "Comprehensive",
+                "deductible": "$500"
+              },
+              {
+                "label": "Loss of use (OPCF 20)",
+                "limit": "$1,200"
+              },
+              {
+                "label": "Accident forgiveness",
+                "limit": "Included"
+              }
+            ]
+          },
+          null
+        ]
+      },
+      "version": 1,
+      "code": "FAAAAAIAAAAHz-1Au47g"
+    },
+    {
+      "name": "Premium with an extra coverage (OPCF 27)",
+      "quote": {
+        "line": "auto",
+        "quoteId": "Q_ffffffff",
+        "at": 1814399940000,
+        "packages": [
+          {
+            "annual": 3200,
+            "lines": [
+              {
+                "label": "Third party liability",
+                "limit": "$1M"
+              },
+              {
+                "label": "All perils",
+                "deductible": "$1,000"
+              }
+            ]
+          },
+          {
+            "annual": 3650,
+            "lines": [
+              {
+                "label": "Third party liability",
+                "limit": "$2M"
+              },
+              {
+                "label": "Accident benefits",
+                "limit": "Standard"
+              },
+              {
+                "label": "Uninsured automobile",
+                "limit": "Included"
+              },
+              {
+                "label": "Direct compensation",
+                "deductible": "$0"
+              },
+              {
+                "label": "Collision",
+                "deductible": "$500"
+              },
+              {
+                "label": "Comprehensive",
+                "deductible": "$500"
+              },
+              {
+                "label": "Loss of use (OPCF 20)",
+                "limit": "$1,200"
+              },
+              {
+                "label": "Non-owned auto (OPCF 27)",
+                "limit": "$50,000",
+                "deductible": "$500"
+              },
+              {
+                "label": "Accident forgiveness",
+                "limit": "Included"
+              }
+            ]
+          }
+        ]
+      },
+      "version": 1,
+      "code": "F_____4X_n4ZARAFByE9uRdwPbg"
+    }
+  ]
+}
