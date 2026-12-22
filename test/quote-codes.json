@@ -203,6 +203,190 @@
       },
       "version": 1,
       "code": "F_____4X_n4ZARAFByE9uRdwPbg"
+    },
+    {
+      "name": "v2: typical auto, Basic and Premium",
+      "quote": {
+        "line": "auto",
+        "quoteId": "Q_3f9a21c7",
+        "at": 1797953400000,
+        "packages": [
+          {
+            "annual": 1840,
+            "lines": [
+              {
+                "label": "Third party liability",
+                "limit": "$1M"
+              },
+              {
+                "label": "Accident benefits",
+                "limit": "Standard"
+              },
+              {
+                "label": "Uninsured automobile",
+                "limit": "Included"
+              },
+              {
+                "label": "Direct compensation",
+                "deductible": "$0"
+              },
+              {
+                "label": "Collision",
+                "deductible": "$1,000"
+              },
+              {
+                "label": "Comprehensive",
+                "deductible": "$500"
+              },
+              {
+                "label": "Loss of use (OPCF 20)",
+                "limit": "$1,200"
+              },
+              {
+                "label": "Accident forgiveness",
+                "limit": "Included"
+              }
+            ]
+          },
+          {
+            "annual": 2110,
+            "lines": [
+              {
+                "label": "Third party liability",
+                "limit": "$2M"
+              },
+              {
+                "label": "Accident benefits",
+                "limit": "Standard"
+              },
+              {
+                "label": "Uninsured automobile",
+                "limit": "Included"
+              },
+              {
+                "label": "Direct compensation",
+                "deductible": "$0"
+              },
+              {
+                "label": "Collision",
+                "deductible": "$500"
+              },
+              {
+                "label": "Comprehensive",
+                "deductible": "$500"
+              },
+              {
+                "label": "Loss of use (OPCF 20)",
+                "limit": "$1,200"
+              },
+              {
+                "label": "Accident forgiveness",
+                "limit": "Included"
+              }
+            ]
+          }
+        ]
+      },
+      "version": 2,
+      "code": "Jn80Q44PoQQAcw9qBpwAQfSLuLc"
+    },
+    {
+      "name": "v2: auto with an unusual deductible and an unknown coverage (escapes)",
+      "quote": {
+        "line": "auto",
+        "quoteId": "Q_0badc0de",
+        "at": 1804065300000,
+        "packages": [
+          {
+            "annual": 1990,
+            "lines": [
+              {
+                "label": "Third party liability",
+                "limit": "$1M"
+              },
+              {
+                "label": "Collision",
+                "deductible": "$350"
+              },
+              {
+                "label": "Rental car (OPCF 98)",
+                "limit": "$1,500"
+              }
+            ]
+          },
+          null
+        ]
+      },
+      "version": 2,
+      "code": "JBdbgbwSvNcAfGhAAEAAArxqKTK3OjC2EDGwuRAUJ6ghoxAcnBTAALuAcw"
+    },
+    {
+      "name": "v2: home quote",
+      "quote": {
+        "line": "property",
+        "quoteId": "Q_12345678",
+        "at": 1818355500000,
+        "packages": [
+          {
+            "annual": 980,
+            "lines": [
+              {
+                "label": "Dwelling",
+                "limit": "$450,000",
+                "deductible": "$1,000"
+              },
+              {
+                "label": "Contents",
+                "limit": "$90,000",
+                "deductible": "$1,000"
+              },
+              {
+                "label": "Living expenses",
+                "limit": "$90,000"
+              },
+              {
+                "label": "Liability",
+                "limit": "$1M"
+              },
+              {
+                "label": "Sewer backup",
+                "limit": "Included",
+                "deductible": "$1,000"
+              }
+            ]
+          },
+          {
+            "annual": 1120,
+            "lines": [
+              {
+                "label": "Dwelling",
+                "limit": "$450,000",
+                "deductible": "$500"
+              },
+              {
+                "label": "Contents",
+                "limit": "$90,000",
+                "deductible": "$500"
+              },
+              {
+                "label": "Living expenses",
+                "limit": "$90,000"
+              },
+              {
+                "label": "Liability",
+                "limit": "$2M"
+              },
+              {
+                "label": "Sewer backup",
+                "limit": "Included",
+                "deductible": "$500"
+              }
+            ]
+          }
+        ]
+      },
+      "version": 2,
+      "code": "LiRorPAaAYsAPUuQA27oKAK_IKAK_IAACgAIwQNu6BwCvyBwCvyACAcRY"
     }
   ]
 }

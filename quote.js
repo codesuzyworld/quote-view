@@ -9,30 +9,47 @@
 
   function text(x) { return typeof x === 'string' && x.length <= 80; }
 
-  // ---- Compact code (#c=): same tables and decoders as NewAutoQuoter2026 src/quoter/quoteCode.ts. A released
-  // version's tables are frozen; a new version adds a decoder here. Spec: NewAutoQuoter2026 docs/quote-code.md.
+  // ---- Compact code (#c=): same tables and decoders as NewAutoQuoter2026 src/quoter/quoteCode.ts. Released versions
+  // never change (version 1 is frozen); a new version adds a decoder here. Spec: NewAutoQuoter2026 docs/quote-code.md.
   var EPOCH = Date.UTC(2026, 0, 1);
   var LIABILITY_V1 = ['$1M', '$2M', '$500,000', '$3M', '$5M', '$1.5M', '$300,000', '$200,000'];
-  var TABLES = {
-    1: {
-      lines: [
-        { label: 'Third party liability', limits: LIABILITY_V1, ded: false },
-        { label: 'Accident benefits', limits: ['Standard'], ded: false },
-        { label: 'Uninsured automobile', limits: ['Included'], ded: false },
-        { label: 'Direct compensation', limits: [undefined], ded: true },
-        { label: 'All perils', limits: [undefined], ded: true },
-        { label: 'Collision', limits: [undefined], ded: true },
-        { label: 'Comprehensive', limits: [undefined], ded: true },
-        { label: 'Family protection (OPCF 44R)', limits: LIABILITY_V1, ded: false },
-        { label: 'Loss of use (OPCF 20)', limits: ['$1,200', '$1,500', '$2,000', '$1,000', '$900', '$2,500', '$3,000', '$800'], ded: false },
-        { label: 'Non-owned auto (OPCF 27)', limits: ['$50,000', '$75,000', '$100,000', '$40,000'], ded: true },
-        { label: 'Accident forgiveness', limits: ['Included'], ded: false },
-      ],
-      deductibles: [undefined, '$0', '$100', '$200', '$250', '$300', '$400', '$500', '$600', '$750', '$1,000', '$1,500', '$2,000', '$2,500', '$5,000', '$1,200'],
-    },
+  var DEDUCTIBLES_V1 = [undefined, '$0', '$100', '$200', '$250', '$300', '$400', '$500', '$600', '$750', '$1,000', '$1,500', '$2,000', '$2,500', '$5,000', '$1,200'];
+  var AUTO_V1 = {
+    lines: [
+      { label: 'Third party liability', limits: LIABILITY_V1, ded: false },
+      { label: 'Accident benefits', limits: ['Standard'], ded: false },
+      { label: 'Uninsured automobile', limits: ['Included'], ded: false },
+      { label: 'Direct compensation', limits: [undefined], ded: true },
+      { label: 'All perils', limits: [undefined], ded: true },
+      { label: 'Collision', limits: [undefined], ded: true },
+      { label: 'Comprehensive', limits: [undefined], ded: true },
+      { label: 'Family protection (OPCF 44R)', limits: LIABILITY_V1, ded: false },
+      { label: 'Loss of use (OPCF 20)', limits: ['$1,200', '$1,500', '$2,000', '$1,000', '$900', '$2,500', '$3,000', '$800'], ded: false },
+      { label: 'Non-owned auto (OPCF 27)', limits: ['$50,000', '$75,000', '$100,000', '$40,000'], ded: true },
+      { label: 'Accident forgiveness', limits: ['Included'], ded: false },
+    ],
+    deductibles: DEDUCTIBLES_V1,
+  };
+  var HOME_V2 = {
+    lines: [
+      { label: 'Dwelling', limits: [], ded: true },
+      { label: 'Detached structures', limits: [], ded: true },
+      { label: 'Contents', limits: [], ded: true },
+      { label: 'Living expenses', limits: [], ded: false },
+      { label: 'Liability', limits: ['$1M', '$2M', '$500,000', '$3M'], ded: false },
+      { label: 'Medical payments', limits: ['$5,000', '$2,500', '$10,000', '$1,000'], ded: false },
+      { label: 'Property damage', limits: ['$1,000', '$500', '$2,500', '$5,000'], ded: false },
+      { label: 'Sewer backup', limits: ['Included'], ded: true },
+      { label: 'Ground water', limits: ['Included'], ded: true },
+      { label: 'Overland water', limits: ['Included'], ded: true },
+      { label: 'Water damage', limits: ['Included'], ded: true },
+      { label: 'Identity theft', limits: ['Included'], ded: true },
+    ],
+    deductibles: DEDUCTIBLES_V1,
   };
   var B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   function bitsFor(n) { return n <= 1 ? 0 : Math.ceil(Math.log2(n)); }
+  function money(n) { return n >= 1e6 ? '$' + n / 1e6 + 'M' : '$' + n.toLocaleString('en-CA'); }
   function crc8(bits) {
     var crc = 0;
     for (var i = 0; i < bits.length; i++) {
@@ -45,7 +62,7 @@
 
   function decodeCode(code) {
     try {
-      if (!/^[\w-]{4,64}$/.test(code)) return null;
+      if (!/^[\w-]{4,400}$/.test(code)) return null;
       var bits = [];
       for (var c = 0; c < code.length; c++) { var v = B64.indexOf(code[c]); for (var b = 5; b >= 0; b--) bits.push((v >> b) & 1); }
       var at = 0;
@@ -55,33 +72,61 @@
         for (var i = 0; i < n; i++) x = x * 2 + bits[at++];
         return x;
       }
-      var t = TABLES[get(4)];
-      if (!t || get(1) !== 0) return null;
-      var priced = [get(1), get(1)];
-      var quoteId = 'Q_' + get(32).toString(16).padStart(8, '0');
-      var when = EPOCH + get(24) * 60000;
-      var basicPresent = null;
-      var packages = priced.map(function (on, i) {
-        if (!on) return null;
-        var annual = get(16);
-        if (!annual) throw new Error('no price');
-        var same = i === 1 && basicPresent !== null && get(1) === 1;
-        var present = same ? basicPresent : t.lines.map(function () { return get(1) === 1; });
-        if (i === 0) basicPresent = present;
-        var lines = [];
-        t.lines.forEach(function (s, k) {
-          if (!present[k]) return;
-          var li = get(bitsFor(s.limits.length));
-          var di = s.ded ? get(bitsFor(t.deductibles.length)) : 0;
-          if (li >= s.limits.length || di >= t.deductibles.length) throw new Error('index out of range');
-          lines.push({ label: s.label, limit: s.limits[li] || '', deductible: t.deductibles[di] || '' });
+      function value(table, esc) {
+        var i = get(bitsFor(esc ? table.length + 1 : table.length));
+        if (i < table.length) return table[i];
+        if (!esc || i !== table.length) throw new Error('index out of range');
+        if (get(1) === 0) return money(get(24));
+        var len = get(6), bytes = new Uint8Array(len);
+        for (var k = 0; k < len; k++) bytes[k] = get(8);
+        return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+      }
+      function line(label, limit, deductible) { return { label: label, limit: limit || '', deductible: deductible || '' }; }
+
+      var version = get(4), out;
+      if (version === 1 || version === 2) {
+        var lineKind = get(1);
+        if (version === 1 && lineKind !== 0) return null;
+        var t = lineKind === 1 ? HOME_V2 : AUTO_V1;
+        var priced = [get(1), get(1)];
+        var quoteId = 'Q_' + get(32).toString(16).padStart(8, '0');
+        var when = EPOCH + get(24) * 60000;
+        var esc = version === 2 && get(1) === 1;
+        var priceBits = version === 1 ? 16 : 20;
+        var basicPresent = null;
+        var packages = priced.map(function (on, i) {
+          if (!on) return null;
+          var annual = get(priceBits);
+          if (!annual) throw new Error('no price');
+          var same = i === 1 && basicPresent !== null && get(1) === 1;
+          var present = same ? basicPresent : t.lines.map(function () { return get(1) === 1; });
+          if (i === 0) basicPresent = present;
+          var lines = [];
+          t.lines.forEach(function (s, k) {
+            if (!present[k]) return;
+            var limit = value(s.limits, esc);
+            var deductible = s.ded || esc ? value(t.deductibles, esc) : undefined;
+            lines.push(line(s.label, limit, deductible));
+          });
+          if (esc) {
+            var n = get(3);
+            for (var e = 0; e < n; e++) {
+              var label = value([], true);
+              if (!label) throw new Error('no label');
+              var lim = value([undefined], true);
+              lines.push(line(label, lim, value(t.deductibles, true)));
+            }
+          }
+          return { annual: annual, lines: lines };
         });
-        return { annual: annual, lines: lines };
-      });
+        out = { line: lineKind === 1 ? 'property' : 'auto', quoteId: quoteId, at: when, packages: packages };
+      } else {
+        return null; // a newer version than this page knows
+      }
       var want = crc8(bits.slice(0, at));
       if (get(8) !== want) return null;
       if (bits.length - at >= 6 || bits.slice(at).some(function (x) { return x !== 0; })) return null;
-      return { line: 'auto', quoteId: quoteId, at: when, packages: packages };
+      return out;
     } catch (e) {
       return null;
     }
@@ -111,7 +156,7 @@
 
   // The quote in the hash (a promise), or null if there is none or it doesn't check out (the URL is anyone's to edit).
   function readQuote(hash) {
-    var c = /^#c=([\w-]{1,64})$/.exec(hash);
+    var c = /^#c=([\w-]{1,400})$/.exec(hash);
     if (c) return Promise.resolve(decodeCode(c[1]));
     var m = /^#([qz])=([\w-]{1,4000})$/.exec(hash);
     if (!m) return Promise.resolve(null);
