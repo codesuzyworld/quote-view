@@ -60,8 +60,13 @@
     app.textContent = '';
     if (!q) {
       var empty = el('div', 'empty');
-      empty.appendChild(el('h1', null, 'No quote in this link'));
-      empty.appendChild(el('p', 'meta', 'Scan the code on your quote again, or call us and a broker will help.'));
+      var bad = /^#q=/.test(location.hash);
+      empty.appendChild(el('h1', null, bad ? 'This link doesn’t contain a valid quote' : 'See your insurance estimate'));
+      empty.appendChild(el('p', 'meta', 'Scan the QR code on your quote summary (the kiosk receipt or the results screen).'));
+      var scan = el('button', 'scan', 'Scan your quote’s QR code');
+      scan.type = 'button';
+      scan.addEventListener('click', openScanner);
+      empty.appendChild(scan);
       app.appendChild(empty);
       return;
     }
@@ -107,6 +112,73 @@
     });
     app.appendChild(cards);
     app.appendChild(el('p', 'note', 'ESTIMATE ONLY · NOT BINDING. Coverage is only in place once a licensed broker confirms it with the insurer. Monthly prices are the yearly price divided by 12, before any instalment fees.'));
+  }
+
+  // ---- QR scanner: the phone camera reads the quote's QR code. Only the #q=… part of what's read is used, and it's
+  // shown here: a code is never followed to another web address.
+  var JSQR = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+  function loadJsQR() {
+    return new Promise(function (ok, fail) {
+      if (window.jsQR) return ok(window.jsQR);
+      var sc = document.createElement('script');
+      sc.src = JSQR; sc.crossOrigin = 'anonymous';
+      sc.onload = function () { ok(window.jsQR); };
+      sc.onerror = function () { fail(new Error('QR reader failed to load')); };
+      document.head.appendChild(sc);
+    });
+  }
+
+  function openScanner() {
+    var shade = el('div', 'scanner');
+    var box = el('div', 'scanner-box');
+    var video = el('video'); video.setAttribute('playsinline', ''); video.muted = true;
+    var status = el('p', 'scanner-status', 'Point your camera at the QR code.');
+    var close = el('button', 'scanner-close', 'Close'); close.type = 'button';
+    box.appendChild(video); box.appendChild(status); box.appendChild(close);
+    shade.appendChild(box); document.body.appendChild(shade);
+    var stream = null, stopped = false, canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
+    function stop() {
+      stopped = true;
+      if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+      shade.remove();
+    }
+    close.addEventListener('click', stop);
+    function found(textRead) {
+      var m = /#q=([\w-]{1,4000})/.exec(textRead || '');
+      if (!m) { status.textContent = 'That code isn’t an MIB quote. Try the code on your quote summary.'; return false; }
+      stop();
+      location.hash = 'q=' + m[1];
+      return true;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { status.textContent = 'This browser can’t use the camera. Use your phone’s camera app to scan the code instead.'; return; }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }).then(function (s) {
+      stream = s;
+      if (stopped) return stop();
+      video.srcObject = s;
+      return video.play().then(function () {
+        var detector = 'BarcodeDetector' in window ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
+        var reader = detector ? Promise.resolve(null) : loadJsQR();
+        return reader.then(function (jsQR) {
+          (function tick() {
+            if (stopped) return;
+            if (video.readyState < 2) return requestAnimationFrame(tick);
+            if (detector) {
+              detector.detect(video).then(function (codes) {
+                if (!(codes.length && found(codes[0].rawValue))) setTimeout(tick, 150);
+              }, function () { setTimeout(tick, 300); });
+            } else {
+              var w = video.videoWidth, h = video.videoHeight;
+              canvas.width = w; canvas.height = h;
+              ctx.drawImage(video, 0, 0, w, h);
+              var code = jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' });
+              if (!(code && found(code.data))) setTimeout(tick, 150);
+            }
+          })();
+        });
+      });
+    }).catch(function (e) {
+      status.textContent = e && e.name === 'NotAllowedError' ? 'Camera access was blocked. Allow the camera, or use your phone’s camera app to scan the code.' : 'The camera couldn’t start. Use your phone’s camera app to scan the code instead.';
+    });
   }
 
   render(readQuote(location.hash));

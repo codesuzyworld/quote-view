@@ -24,3 +24,9 @@ td + td, th + th { text-align: right; padding-left: 8px; white-space: nowrap; }
 .note { color: var(--muted); font-size: 12px; margin: 0; }
 .call { display: block; text-align: center; background: var(--fg); color: #fff; text-decoration: none; font-weight: 600; font-size: 17px; padding: 15px; border-radius: 40px; }
 .empty { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 24px; text-align: center; }
+.scan { margin-top: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--yellow); color: var(--fg); border: 0; font: inherit; font-weight: 700; font-size: 17px; padding: 14px 24px; border-radius: 40px; cursor: pointer; }
+.scanner { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
+.scanner-box { width: min(480px, 100%); display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
+.scanner video { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 18px; border: 3px solid var(--yellow); background: #000; }
+.scanner-status { color: #fff; text-align: center; margin: 0; }
+.scanner-close { background: #fff; color: var(--fg); border: 0; font: inherit; font-weight: 600; padding: 12px; border-radius: 40px; cursor: pointer; }
