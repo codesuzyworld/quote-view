@@ -9,13 +9,40 @@
 
   function text(x) { return typeof x === 'string' && x.length <= 80; }
 
-  // The quote in the hash, or null if there is none or it doesn't check out (the URL is anyone's to edit).
+  function fromB64url(x) { return Uint8Array.from(atob(x.replace(/-/g, '+').replace(/_/g, '/')), function (c) { return c.charCodeAt(0); }); }
+
+  // #z= links are the wire JSON raw-deflated (the quoter compresses them so the QR stays small); #q= links are plain.
+  // Unpacked with the browser's own DecompressionStream, capped so a hand-made link can't unpack to something huge.
+  function inflate(bytes) {
+    var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    var reader = stream.getReader(), chunks = [], total = 0;
+    return (function pump() {
+      return reader.read().then(function (r) {
+        if (r.done) {
+          var out = new Uint8Array(total), at = 0;
+          chunks.forEach(function (c) { out.set(c, at); at += c.length; });
+          return out;
+        }
+        total += r.value.length;
+        if (total > 16384) { reader.cancel(); throw new Error('too big'); }
+        chunks.push(r.value);
+        return pump();
+      });
+    })();
+  }
+
+  // The quote in the hash (a promise), or null if there is none or it doesn't check out (the URL is anyone's to edit).
   function readQuote(hash) {
-    var m = /^#q=([\w-]{1,4000})$/.exec(hash);
-    if (!m) return null;
+    var m = /^#([qz])=([\w-]{1,4000})$/.exec(hash);
+    if (!m) return Promise.resolve(null);
+    var raw;
+    try { raw = fromB64url(m[2]); } catch (e) { return Promise.resolve(null); }
+    var bytesP = m[1] === 'z' ? (typeof DecompressionStream === 'function' ? inflate(raw) : Promise.reject(new Error('old browser'))) : Promise.resolve(raw);
+    return bytesP.then(check, function () { return null; });
+  }
+
+  function check(bytes) {
     try {
-      var bin = atob(m[1].replace(/-/g, '+').replace(/_/g, '/'));
-      var bytes = Uint8Array.from(bin, function (c) { return c.charCodeAt(0); });
       var w = JSON.parse(new TextDecoder().decode(bytes));
       var v = w[0], line = w[1], quoteId = w[2], at = w[3], packages = w[4];
       if (v !== 1 || (line !== 'auto' && line !== 'property') || !/^Q_\w{1,32}$/.test(quoteId) || !isFinite(at)) return null;
@@ -60,7 +87,7 @@
     app.textContent = '';
     if (!q) {
       var empty = el('div', 'empty');
-      var bad = /^#q=/.test(location.hash);
+      var bad = /^#[qz]=/.test(location.hash);
       empty.appendChild(el('h1', null, bad ? 'This link doesn’t contain a valid quote' : 'See your insurance estimate'));
       empty.appendChild(el('p', 'meta', 'Scan the QR code on your quote summary (the kiosk receipt or the results screen).'));
       var scan = el('button', 'scan', 'Scan your quote’s QR code');
@@ -144,10 +171,10 @@
     }
     close.addEventListener('click', stop);
     function found(textRead) {
-      var m = /#q=([\w-]{1,4000})/.exec(textRead || '');
+      var m = /#([qz])=([\w-]{1,4000})/.exec(textRead || '');
       if (!m) { status.textContent = 'That code isn’t an MIB quote. Try the code on your quote summary.'; return false; }
       stop();
-      location.hash = 'q=' + m[1];
+      location.hash = m[1] + '=' + m[2];
       return true;
     }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { status.textContent = 'This browser can’t use the camera. Use your phone’s camera app to scan the code instead.'; return; }
@@ -181,6 +208,7 @@
     });
   }
 
-  render(readQuote(location.hash));
-  window.addEventListener('hashchange', function () { render(readQuote(location.hash)); });
+  function show() { readQuote(location.hash).then(render); }
+  show();
+  window.addEventListener('hashchange', show);
 })();

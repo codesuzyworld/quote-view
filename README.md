@@ -2,7 +2,8 @@
 
 Shows an MIB insurance estimate from a quote link: the QR code on the quoter's results and on the kiosk receipt.
 
-The whole quote (prices and coverages; no personal details, no insurer names) is in the link after `#q=`, so it never
+The whole quote (prices and coverages; no personal details, no insurer names) is in the link after `#z=` (compressed) or
+`#q=` (older plain links), so it never
 reaches the server: no logs, no analytics, nothing stored. Plain HTML, CSS and JavaScript, no build step: host the
 folder as is (GitHub Pages).
 
